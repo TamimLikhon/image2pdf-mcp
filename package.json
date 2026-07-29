@@ -1,0 +1,49 @@
+{
+  "name": "img2pdf-mcp",
+  "version": "1.0.0",
+  "description": "A server for the converting images to pdf",
+  "type": "module",
+  "main": "./dist/server.js",
+  "bin": {
+    "img2pdf": "./dist/cli.js",
+    "img2pdf-http": "./dist/server.js",
+    "img2pdf-stdio": "./dist/stdio-server.js"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/server.js",
+      "require": "./dist/server.js"
+    },
+    "./stdio": {
+      "import": "./dist/stdio-server.js",
+      "require": "./dist/stdio-server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "author": "Tamim",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/fastify": "^2.0.0-beta.2",
+    "@modelcontextprotocol/server": "^2.0.0-beta.2",
+    "chalk": "^5.6.2",
+    "commander": "^15.0.0",
+    "dotenv": "^17.4.2",
+    "fastify": "^5.10.0",
+    "ora": "^9.4.1",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.3"
+  }
+}
