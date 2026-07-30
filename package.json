@@ -1,7 +1,7 @@
 {
-  "name": "img2pdf-mcp",
-  "version": "1.0.0",
-  "description": "A server for the converting images to pdf",
+  "name": "img2pdf",
+  "version": "1.0.1",
+  "description": "A server for the converting images to pdf or pdf to images",
   "type": "module",
   "main": "./dist/server.js",
   "bin": {
@@ -27,7 +27,9 @@
     "build": "tsc",
     "start": "node dist/server.js"
   },
-  "author": "Tamim",
+  "author": "tamimlikhon",
+  "x-account": "tamimbuilds",
+  "website": "tamimlikhon.me",
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/fastify": "^2.0.0-beta.2",
@@ -36,6 +38,7 @@
     "commander": "^15.0.0",
     "dotenv": "^17.4.2",
     "fastify": "^5.10.0",
+    "mupdf": "^1.28.0",
     "ora": "^9.4.1",
     "pdf-lib": "^1.17.1",
     "sharp": "^0.35.3",

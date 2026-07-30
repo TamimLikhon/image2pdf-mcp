@@ -1,6 +1,8 @@
-# tamim-mcp-server
+# img2pdf
 
-A local MCP (Model Context Protocol) server that converts images to PDF. Supports
+> Built by [Tamim](https://tamimlikhon.me) · [@tamimbuilds](https://x.com/tamimbuilds)
+
+A local MCP (Model Context Protocol) server that converts images to PDF and PDFs to images. Supports
 **any AI agent** via two transport modes:
 
 - **Streamable HTTP** — for Cursor, Claude Code, and any HTTP-capable MCP client
@@ -10,8 +12,9 @@ A local MCP (Model Context Protocol) server that converts images to PDF. Support
 
 | Tool                      | Description                                                 |
 | ------------------------- | ----------------------------------------------------------- |
-| `convert_images_to_pdf` | Convert local files, URLs, or base64 data into a single PDF |
-| `get_server_time`       | Sanity-check tool to confirm the connection is working      |
+| `convert_images_to_pdf`   | Convert local files, URLs, or base64 data into a single PDF |
+| `convert_pdf_to_images`   | Extract individual images from a PDF file                   |
+| `get_server_time`         | Sanity-check tool to confirm the connection is working      |
 
 ## File structure
 
@@ -246,6 +249,24 @@ Options:
 
 - `pageSize`: `"fit"` (default) — each page matches its image, or `"a4"` — centers on A4
 - `marginPt`: margin in points when using A4 (default: 24)
+
+### `convert_pdf_to_images`
+
+Extracts individual pages from a PDF as images (JPEG or PNG). It creates a dedicated folder `[PDF_NAME]_to_images` within your specified output directory.
+
+```json
+{
+  "pdfPath": "/path/to/document.pdf",
+  "outputDir": "/path/to/downloads"
+}
+```
+
+Options:
+
+- `format`: `"jpeg"` (default) or `"png"`
+- `scale`: Rendering scale factor (default: 2, where 1 = 72 DPI)
+- `pageNumbers`: Array of specific 1-indexed pages to render (default: all pages)
+- `quality`: JPEG quality 1-100 (default: 90)
 
 ### `get_server_time`
 

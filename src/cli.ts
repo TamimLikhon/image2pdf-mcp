@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 import { program } from "commander";
 import ora from "ora";
 import chalk from "chalk";
@@ -7,7 +5,7 @@ import { convertImagesToPdfCore, ConvertImagesToPdfParams } from "./tools/images
 
 program
   .name("img2pdf")
-  .description("Convert one or more images into a single PDF document.")
+  .description("Convert pdf2img or img2pdf by simply calling your Agent")
   .argument("<images...>", "Absolute paths to local image files (png, jpg, webp, gif, tiff), in page order.")
   .option("-o, --output <path>", "Absolute path to save the PDF. If omitted, saves as output.pdf in the first image's directory.")
   .option("-s, --size <size>", "'fit' sizes each page to match its image exactly. 'a4' centers each image on a standard A4 page.", "fit")
