@@ -1,7 +1,7 @@
 {
   "name": "img2pdf",
-  "version": "1.0.1",
-  "description": "A server for the converting images to pdf or pdf to images",
+  "version": "1.1.0",
+  "description": "An MCP server and CLI for comprehensive image conversions, optimization, editing, background removal, and PDF <-> Image workflows",
   "type": "module",
   "main": "./dist/server.js",
   "bin": {
@@ -32,12 +32,14 @@
   "website": "tamimlikhon.me",
   "license": "MIT",
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/fastify": "^2.0.0-beta.2",
     "@modelcontextprotocol/server": "^2.0.0-beta.2",
     "chalk": "^5.6.2",
     "commander": "^15.0.0",
     "dotenv": "^17.4.2",
     "fastify": "^5.10.0",
+    "heic-decode": "^2.1.0",
     "mupdf": "^1.28.0",
     "ora": "^9.4.1",
     "pdf-lib": "^1.17.1",

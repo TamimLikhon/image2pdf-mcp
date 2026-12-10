@@ -2,63 +2,99 @@
 
 > Built by [Tamim](https://tamimlikhon.me) · [@tamimbuilds](https://x.com/tamimbuilds)
 
-A local MCP (Model Context Protocol) server that converts images to PDF and PDFs to images. Supports
-**any AI agent** via two transport modes:
+A local MCP (Model Context Protocol) server and CLI for comprehensive image conversions, optimization, editing, background removal, and PDF ↔ Image workflows. Supports **any AI agent** via two transport modes:
 
 - **Streamable HTTP** — for Cursor, Claude Code, and any HTTP-capable MCP client
 - **stdio** — for Claude Desktop, VS Code MCP, Cline, Roo Code, Windsurf, Continue, and any stdio-spawning agent
 
-## What's inside
+---
 
-| Tool                      | Description                                                 |
-| ------------------------- | ----------------------------------------------------------- |
-| `convert_images_to_pdf`   | Convert local files, URLs, or base64 data into a single PDF |
-| `convert_pdf_to_images`   | Extract individual images from a PDF file                   |
-| `get_server_time`         | Sanity-check tool to confirm the connection is working      |
+## What's Inside (10 MCP Tools)
 
-## File structure
+| Tool | Description |
+| --- | --- |
+| `convert_images_to_pdf` | Convert local files, URLs, or base64 images (PNG, JPG, WebP, AVIF, GIF, TIFF, SVG, HEIC, BMP, ICO) into single or separate PDFs (`fit`, `a4`, `letter`, `custom`; `portrait`/`landscape`/`auto`; optional compression) |
+| `convert_pdf_to_images` | Render PDF pages (`jpeg`, `png`, `webp` at custom DPI/scale) or extract unique raw embedded raster images from inside a PDF |
+| `convert_image_format` | Bulk convert between `jpeg`, `png`, `webp`, `avif`, `tiff`, `gif`, `bmp`, multi-size `.ico`, `base64`, and `data_uri` (with SVG rasterization & HEIC decoding) |
+| `optimize_images` | Bulk compress images (`mozjpeg`, progressive JPEG, PNG palette quantization, WebP/AVIF) with optional metadata stripping and byte/`%` savings report |
+| `image_metadata` | Inspect image dimensions, format, color space, DPI, alpha, and EXIF/ICC/XMP flags, or strip privacy metadata |
+| `transform_images` | Bulk EXIF auto-orient, crop (pixel box, aspect ratio, or smart `attention` crop), resize, rotate, flip/flop, and solid/blurred aspect-ratio padding |
+| `edit_images` | Text & logo watermarking (9-point gravity or tiled), privacy region redaction (`blur`, `pixelate`, `fill`), and color/tone filters (`grayscale`, `sepia`, `brightness`, `contrast`, `saturation`, `hue`, `tint`, `sharpen`, `blur`) |
+| `merge_images` | Stitch 2+ images horizontally, vertically, or into a configurable grid collage |
+| `remove_background` | Local offline background removal using `@huggingface/transformers` (`briaai/RMBG-1.4`) outputting transparent PNG/WebP or solid background replacement *(downloads & caches model weights on first run)* |
+| `get_server_time` | Sanity-check tool to confirm the connection is working |
 
-```
-tamim-mcp-server/
+---
+
+## File Structure
+
+```text
+image2pdf-mcp/
 ├── src/
-│   ├── server.ts            # Fastify HTTP transport (Streamable HTTP)
-│   ├── stdio-server.ts      # stdio transport
-│   ├── mcp.ts               # createMcpServer() factory
-│   ├── config.ts            # env vars (port, token)
+│   ├── server.ts                  # Fastify HTTP transport (Streamable HTTP)
+│   ├── stdio-server.ts            # stdio transport
+│   ├── mcp.ts                     # createMcpServer() factory
+│   ├── cli.ts                     # Multi-command CLI (`img2pdf`)
+│   ├── types/
+│   │   └── heic-decode.d.ts
+│   ├── utils/
+│   │   ├── bmpCodec.ts            # Pure-TS 24/32-bit BMP encoder & decoder
+│   │   ├── icoCodec.ts            # Pure-TS multi-size ICO encoder & decoder
+│   │   ├── imageLoader.ts         # Unified path/URL/base64 + HEIC/BMP/ICO/SVG loader
+│   │   ├── outputHelper.ts        # Format encoders, color parsing, output path resolution
+│   │   ├── imagetopdfSchema.ts
+│   │   ├── pdftoimageSchema.ts
+│   │   └── schemas/               # Zod schemas for all image tools
 │   └── tools/
-│       ├── index.ts         # registerTools() - wires every tool in
-│       ├── time.ts          # get_server_time
-│       └── imagesToPdf.ts   # convert_images_to_pdf
-├── .env.example
-├── .gitignore
+│       ├── index.ts               # registerTools() - wires all 10 tools
+│       ├── time.ts
+│       ├── imagesToPdf.ts
+│       ├── PdfToimages.ts
+│       ├── convertFormat.ts
+│       ├── optimizeImages.ts
+│       ├── imageMetadata.ts
+│       ├── transformImages.ts
+│       ├── editImages.ts
+│       ├── mergeImages.ts
+│       └── removeBackground.ts
 ├── package.json
 ├── tsconfig.json
+├── plan.md
 └── README.md
 ```
 
-## 1. Install
+---
+
+## 1. Install & Build
 
 ```bash
 npm install
-cp .env.example .env
-# open .env and set MCP_TOKEN (openssl rand -hex 24), or leave it blank for no auth
+npm run build
 ```
 
-## 2. Run it
+Configure `.env` for HTTP mode:
+
+```env
+MCP_HOST=127.0.0.1
+MCP_PORT=8787
+MCP_TOKEN=your_optional_bearer_token
+```
+
+Leave `MCP_TOKEN` blank if you don't want bearer auth on local HTTP calls.
+
+---
+
+## 2. Run & Test the Server
+
+### HTTP Mode
 
 ```bash
 npm run dev      # tsx watch, auto-reloads on save
-# or, for a built version:
-npm run build && npm start
+# or built:
+npm start
 ```
 
-You should see:
-
-```
-MCP server ready on http://127.0.0.1:8787/mcp
-```
-
-## 3. Test it before touching any client
+Sanity check with `curl`:
 
 ```bash
 curl -i -X POST http://127.0.0.1:8787/mcp \
@@ -67,28 +103,25 @@ curl -i -X POST http://127.0.0.1:8787/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-A `200 OK` with a `mcp-session-id` header back means the server is healthy.
-Or use the official MCP Inspector for a UI instead of raw curl:
+### Test with MCP Inspector
 
 ```bash
-npx @modelcontextprotocol/inspector
-# point it at http://127.0.0.1:8787/mcp
+npx @modelcontextprotocol/inspector node dist/stdio-server.js
+# or for HTTP mode, point Inspector at http://127.0.0.1:8787/mcp
 ```
 
 ---
 
-## 4. Connect any AI agent
+## 3. Connect Any AI Agent
 
-### HTTP agents (server must already be running)
+### HTTP Agents (server must already be running)
 
-#### Cursor
-
-`.cursor/mcp.json` (project root) or `~/.cursor/mcp.json` (global):
+#### Cursor (`.cursor/mcp.json` or `~/.cursor/mcp.json`)
 
 ```json
 {
   "mcpServers": {
-    "tamim-local-mcp": {
+    "img2pdf": {
       "url": "http://127.0.0.1:8787/mcp",
       "headers": { "Authorization": "Bearer YOUR_TOKEN_HERE" }
     }
@@ -96,56 +129,37 @@ npx @modelcontextprotocol/inspector
 }
 ```
 
-Omit the `headers` block entirely if you left `MCP_TOKEN` blank.
+Omit `headers` if `MCP_TOKEN` is blank.
 
 #### Claude Code
 
 ```bash
-claude mcp add --transport http tamim-local-mcp http://127.0.0.1:8787/mcp \
+claude mcp add --transport http img2pdf http://127.0.0.1:8787/mcp \
   --header "Authorization: Bearer YOUR_TOKEN_HERE"
 ```
 
----
+### stdio Agents (auto-spawned, no manual server start needed)
 
-### stdio agents (auto-spawned, no manual server start needed)
-
-#### Claude Desktop
-
-`claude_desktop_config.json`:
+#### Claude Desktop (`claude_desktop_config.json`), Cline, Roo Code, Windsurf
 
 ```json
 {
   "mcpServers": {
-    "tamim-local-mcp": {
-      "command": "npx",
-      "args": ["-y", "tamim-mcp-stdio"]
-    }
-  }
-}
-```
-
-If you installed locally instead of publishing to npm:
-
-```json
-{
-  "mcpServers": {
-    "tamim-local-mcp": {
+    "img2pdf": {
       "command": "node",
       "args": ["dist/stdio-server.js"],
-      "cwd": "/absolute/path/to/tamim-mcp-server"
+      "cwd": "/absolute/path/to/image2pdf-mcp"
     }
   }
 }
 ```
 
-#### VS Code / GitHub Copilot
-
-`.vscode/mcp.json` (project root):
+#### VS Code / GitHub Copilot (`.vscode/mcp.json`)
 
 ```json
 {
   "servers": {
-    "tamim-local-mcp": {
+    "img2pdf": {
       "command": "node",
       "args": ["dist/stdio-server.js"],
       "cwd": "${workspaceFolder}"
@@ -154,155 +168,150 @@ If you installed locally instead of publishing to npm:
 }
 ```
 
-#### Cline / Roo Code
-
-`~/.cline/mcp.json` or `~/.roo/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "tamim-local-mcp": {
-      "command": "node",
-      "args": ["dist/stdio-server.js"],
-      "cwd": "/absolute/path/to/tamim-mcp-server"
-    }
-  }
-}
-```
-
-#### Windsurf
-
-`.windsurf/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "tamim-local-mcp": {
-      "command": "node",
-      "args": ["dist/stdio-server.js"],
-      "cwd": "/absolute/path/to/tamim-mcp-server"
-    }
-  }
-}
-```
-
-#### Continue
-
-`.continue/config.yaml`:
+#### Continue (`.continue/config.yaml`)
 
 ```yaml
 mcpServers:
-  - name: tamim-local-mcp
+  - name: img2pdf
     command: node
     args:
       - dist/stdio-server.js
-    cwd: /absolute/path/to/tamim-mcp-server
-```
-
-#### Generic stdio config (works with any MCP client)
-
-```json
-{
-  "command": "node",
-  "args": ["dist/stdio-server.js"],
-  "cwd": "/absolute/path/to/tamim-mcp-server"
-}
+    cwd: /absolute/path/to/image2pdf-mcp
 ```
 
 ---
 
-## 5. Tool usage
+## 4. CLI Usage
+
+`to-pdf` is the default command, so passing image paths directly works out of the box:
+
+```bash
+node dist/cli.js photo1.png photo2.jpg -o output.pdf
+node dist/cli.js to-pdf photo1.heic photo2.webp -s a4 --orientation auto -o out.pdf
+node dist/cli.js from-pdf document.pdf ./out_dir --mode extract_embedded -f png
+node dist/cli.js convert logo.svg -f ico -o favicon.ico
+node dist/cli.js convert photo.heic -f webp -q 85
+node dist/cli.js optimize photo1.jpg photo2.png -q 75
+node dist/cli.js metadata photo.jpg --strip
+node dist/cli.js transform photo.jpg --crop 1:1 --resize 1080x1080
+node dist/cli.js edit photo.jpg --watermark "© Tamim" --sepia
+node dist/cli.js merge img1.png img2.png img3.png --layout grid --columns 2 --gap 12 -o collage.png
+node dist/cli.js rembg portrait.jpg -f png -o cutout.png
+```
+
+---
+
+## 5. Tool Examples
 
 ### `convert_images_to_pdf`
-
-Accepts images from three sources (at least one required):
-
 ```json
-// Local file paths
 {
-  "imagePaths": ["/path/to/photo1.jpg", "/path/to/photo2.png"],
-  "outputPath": "/path/to/output.pdf"
-}
-
-// URLs
-{
-  "urls": ["https://example.com/image1.jpg", "https://example.com/image2.png"],
-  "outputPath": "/path/to/output.pdf"
-}
-
-// Base64 data
-{
-  "base64Images": ["/9j/4AAQSkZJRg...", "iVBORw0KGgo..."],
-  "outputPath": "/path/to/output.pdf"
-}
-
-// Mix of all three
-{
-  "imagePaths": ["/path/local.jpg"],
-  "urls": ["https://example.com/photo.png"],
-  "base64Images": ["iVBORw0KGgo..."],
+  "imagePaths": ["/path/to/photo1.jpg", "/path/to/photo2.heic"],
+  "pageSize": "a4",
+  "orientation": "auto",
+  "mergeMode": "single",
   "outputPath": "/path/to/output.pdf"
 }
 ```
 
-Options:
-
-- `pageSize`: `"fit"` (default) — each page matches its image, or `"a4"` — centers on A4
-- `marginPt`: margin in points when using A4 (default: 24)
-
 ### `convert_pdf_to_images`
-
-Extracts individual pages from a PDF as images (JPEG or PNG). It creates a dedicated folder `[PDF_NAME]_to_images` within your specified output directory.
-
 ```json
 {
   "pdfPath": "/path/to/document.pdf",
-  "outputDir": "/path/to/downloads"
+  "outputDir": "/path/to/downloads",
+  "mode": "render_pages",
+  "format": "webp",
+  "dpi": 150
+}
+```
+Use `"mode": "extract_embedded"` to extract raw raster images embedded inside the PDF instead of rasterizing full pages.
+
+### `convert_image_format`
+```json
+{
+  "imagePaths": ["/path/to/photo.heic", "/path/to/logo.svg"],
+  "targetFormat": "webp",
+  "quality": 85,
+  "outputDir": "/path/to/out"
 }
 ```
 
-Options:
+### `optimize_images`
+```json
+{
+  "imagePaths": ["/path/to/hero.png"],
+  "quality": 80,
+  "stripMetadata": true,
+  "maxWidth": 1920
+}
+```
 
-- `format`: `"jpeg"` (default) or `"png"`
-- `scale`: Rendering scale factor (default: 2, where 1 = 72 DPI)
-- `pageNumbers`: Array of specific 1-indexed pages to render (default: all pages)
-- `quality`: JPEG quality 1-100 (default: 90)
+### `image_metadata`
+```json
+{
+  "imagePaths": ["/path/to/photo.jpg"],
+  "action": "inspect"
+}
+```
+Use `"action": "strip"` to remove EXIF/GPS/XMP/IPTC metadata while preserving the ICC color profile.
 
-### `get_server_time`
+### `transform_images`
+```json
+{
+  "imagePaths": ["/path/to/photo.jpg"],
+  "cropAspectRatio": "1:1",
+  "cropStrategy": "attention",
+  "width": 1080,
+  "height": 1080,
+  "padToAspectRatio": "9:16",
+  "padMode": "blur"
+}
+```
 
-No parameters. Returns the current server time in ISO format.
+### `edit_images`
+```json
+{
+  "imagePaths": ["/path/to/screenshot.png"],
+  "redactRegions": [{ "left": 50, "top": 100, "width": 220, "height": 40, "mode": "pixelate", "strength": 12 }],
+  "watermarkText": "CONFIDENTIAL",
+  "watermarkPosition": "southeast",
+  "watermarkOpacity": 0.4
+}
+```
+
+### `merge_images`
+```json
+{
+  "imagePaths": ["/path/a.png", "/path/b.png", "/path/c.png", "/path/d.png"],
+  "layout": "grid",
+  "columns": 2,
+  "gap": 16,
+  "padding": 24,
+  "background": "#ffffff",
+  "outputPath": "/path/collage.png"
+}
+```
+
+### `remove_background`
+```json
+{
+  "imagePaths": ["/path/to/product.jpg"],
+  "outputFormat": "png",
+  "outputPath": "/path/to/product_cutout.png"
+}
+```
 
 ---
 
-## Keeping it running (HTTP mode)
+## Adding a New Tool
 
-HTTP-based MCP servers don't get auto-started by the client the way stdio
-ones do - the server has to already be running when HTTP clients try
-to connect. Options, easiest first:
+1. Add its Zod schema in `src/utils/schemas/yourToolSchema.ts` (use a plain `z.object({ ... })` at the root for MCP JSON Schema compatibility).
+2. Create `src/tools/yourTool.ts` exporting `registerYourTool(server)`.
+3. Register it in `src/tools/index.ts`.
 
-- Leave `npm run dev` in a spare terminal tab
-- `pm2 start dist/server.js --name mcp` to survive terminal closes and
-  auto-restart on crash
+## Security & Client Notes
 
-**stdio mode does not need this** — the agent spawns the process itself.
-
-## Adding a new tool
-
-1. Create `src/tools/yourTool.ts` exporting `registerYourTool(server)`
-2. Call it from `src/tools/index.ts`
-3. Keep the tool narrow - one job, a tight zod schema, a description that
-   tells the model exactly when to use it and what format inputs should be in
-
-## Security notes
-
-- The HTTP server binds to `127.0.0.1` only - not reachable from outside this
-  machine
-- DNS rebinding protection is applied automatically by `@modelcontextprotocol/fastify`
-- Set `MCP_TOKEN` to require a bearer token even for local HTTP calls
-- stdio transport is inherently authenticated by process spawn — no token needed
-- Keep total tools per server in the 6-10 range - Cursor caps out around 40
-  active tools across all connected servers combined
-- [127.0.0.1:8787/mcp](http://127.0.0.1:8787/mcp)
-- npx @modelcontextprotocol/inspector node dist/stdio-server.js
-
-node dist/cli.js image.png
+- The HTTP server binds locally when `MCP_HOST=127.0.0.1` and applies DNS rebinding protection via `@modelcontextprotocol/fastify`.
+- Set `MCP_TOKEN` to require `Authorization: Bearer <token>` for HTTP calls.
+- `stdio` transport is authenticated by process spawn — no token needed.
+- Total registered tools are kept at **10** (within the 6–10 range recommended for multi-server clients like Cursor).
